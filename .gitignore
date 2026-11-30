@@ -1,0 +1,14 @@
+node_modules/
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+*.tsbuildinfo
+.env
+.env*.local
+!.env.example
+.DS_Store
+ios/
+android/
+supabase/.branches
+supabase/.temp
