@@ -1,0 +1,23 @@
+{
+  "name": "portal-dental",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "web": "npm run web -w portal",
+    "ios": "npm run ios -w portal",
+    "android": "npm run android -w portal",
+    "lint": "npm run lint -w portal",
+    "typecheck": "tsc --noEmit -p apps/portal",
+    "build:web": "npx -w portal expo export --platform web",
+    "db:start": "supabase start",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset",
+    "gen:types": "npm run gen:types -w @portal/api"
+  },
+  "devDependencies": {
+    "supabase": "^3.4.0"
+  }
+}
