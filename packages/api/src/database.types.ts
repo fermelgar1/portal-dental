@@ -369,6 +369,7 @@ export type Database = {
     };
     Functions: {
       is_valid_fdi: { Args: { n: number }; Returns: boolean };
+      unlinked_patient_user_id: { Args: { p_email: string }; Returns: string };
     };
     Enums: {
       appointment_status:

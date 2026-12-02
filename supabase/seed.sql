@@ -2,6 +2,8 @@
 -- Usuarios (contraseña: password123):
 --   doctor@example.com   → rol doctor
 --   paciente@example.com → rol paciente, ligado a "Paciente Demo Uno"
+-- "Paciente Demo Dos" (paciente2@example.com) no tiene cuenta: el doctor lo invita desde la app.
+-- Acceso en la app: código OTP por correo (ver Mailpit en http://127.0.0.1:54324).
 
 -- ---------------------------------------------------------------------------
 -- Usuarios de auth (el trigger on_auth_user_created crea sus profiles)
@@ -38,7 +40,7 @@ insert into public.patients (id, profile_id, full_name, birth_date, phone, email
   ('10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000a1',
    'Paciente Demo Uno', '1990-01-01', '+52 000 000 0001', 'paciente@example.com'),
   ('10000000-0000-0000-0000-000000000002', null,
-   'Paciente Demo Dos', '2015-06-15', '+52 000 000 0002', null);
+   'Paciente Demo Dos', '2015-06-15', '+52 000 000 0002', 'paciente2@example.com');
 
 -- ---------------------------------------------------------------------------
 -- Odontograma
