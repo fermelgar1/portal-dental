@@ -1,5 +1,26 @@
 import { Stack } from 'expo-router';
 
+import { useI18n } from '@/lib/i18n';
+import { PatientDataProvider } from '@/lib/patient-data';
+
 export default function Layout() {
-  return <Stack screenOptions={{ headerShown: false }} />;
+  const { t } = useI18n();
+  return (
+    <PatientDataProvider>
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen
+          name="diente/[tooth]"
+          options={({ route }) => {
+            const tooth = Number((route.params as { tooth?: string } | undefined)?.tooth);
+            return {
+              headerShown: true,
+              title: Number.isInteger(tooth) ? t.tooth.title(tooth) : '',
+              headerBackTitle: t.tabs.chart,
+            };
+          }}
+        />
+      </Stack>
+    </PatientDataProvider>
+  );
 }

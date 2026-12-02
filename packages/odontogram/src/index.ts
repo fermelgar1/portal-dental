@@ -7,6 +7,7 @@ export {
   SURFACES,
   surfaceLabel,
   TREATMENT_STATUSES,
+  type Locale,
   type Surface,
   type ToothNumber,
   type TreatmentStatus,

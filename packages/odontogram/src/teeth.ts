@@ -30,10 +30,11 @@ export function isToothNumber(n: number): n is ToothNumber {
   return VALID_TEETH.has(n);
 }
 
-export const STATUS_LABELS: Record<TreatmentStatus, string> = {
-  planned: 'Planeado',
-  in_progress: 'En curso',
-  done: 'Realizado',
+export type Locale = 'es' | 'en';
+
+export const STATUS_LABELS: Record<Locale, Record<TreatmentStatus, string>> = {
+  es: { planned: 'Planeado', in_progress: 'En curso', done: 'Realizado' },
+  en: { planned: 'Planned', in_progress: 'In progress', done: 'Done' },
 };
 
 /** Rojo/amarillo/azul: además del tono difieren en luminosidad (legibles con daltonismo). */
@@ -84,9 +85,15 @@ export function surfaceAt(tooth: ToothNumber, side: Side): Surface {
   }
 }
 
-export function surfaceLabel(tooth: ToothNumber, surface: Surface): string {
+const SURFACE_NAMES: Record<Locale, Record<Surface | 'incisal' | 'palatal', string>> = {
+  es: { M: 'mesial', D: 'distal', O: 'oclusal', V: 'vestibular', L: 'lingual', incisal: 'incisal', palatal: 'palatina' },
+  en: { M: 'mesial', D: 'distal', O: 'occlusal', V: 'buccal', L: 'lingual', incisal: 'incisal', palatal: 'palatal' },
+};
+
+export function surfaceLabel(tooth: ToothNumber, surface: Surface, locale: Locale = 'es'): string {
+  const names = SURFACE_NAMES[locale];
   // Anteriores (incisivos y caninos, posiciones 1–3): borde incisal.
-  if (surface === 'O') return tooth % 10 <= 3 ? 'incisal' : 'oclusal';
-  if (surface === 'L') return isUpper(tooth) ? 'palatina' : 'lingual';
-  return surface === 'M' ? 'mesial' : surface === 'D' ? 'distal' : 'vestibular';
+  if (surface === 'O' && tooth % 10 <= 3) return names.incisal;
+  if (surface === 'L' && isUpper(tooth)) return names.palatal;
+  return names[surface];
 }
