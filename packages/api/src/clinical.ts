@@ -13,13 +13,17 @@ const ACTIVE_APPOINTMENT: ReadonlySet<Enums<'appointment_status'>> = new Set(['s
 
 type AppointmentLike = Pick<Tables<'appointments'>, 'starts_at' | 'status'>;
 
-/** Próxima cita agendada o confirmada que aún no empieza; null si no hay. */
+/** Cita próxima: agendada o confirmada y que aún no empieza. */
+export function isUpcomingAppointment(a: AppointmentLike, now = Date.now()): boolean {
+  return ACTIVE_APPOINTMENT.has(a.status) && Date.parse(a.starts_at) >= now;
+}
+
+/** La primera cita próxima; null si no hay. */
 export function nextAppointment<T extends AppointmentLike>(appointments: readonly T[], now = Date.now()): T | null {
   let next: T | null = null;
   for (const a of appointments) {
-    const start = Date.parse(a.starts_at);
-    if (start < now || !ACTIVE_APPOINTMENT.has(a.status)) continue;
-    if (!next || start < Date.parse(next.starts_at)) next = a;
+    if (!isUpcomingAppointment(a, now)) continue;
+    if (!next || Date.parse(a.starts_at) < Date.parse(next.starts_at)) next = a;
   }
   return next;
 }

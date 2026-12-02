@@ -1,11 +1,12 @@
 import { nextAppointment, planProgress } from '@portal/api';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { PatientGate } from '@/components/patient-gate';
 import { ACCENT, Body, Button, Card, Screen, Subtitle, Title, useTheme } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
+import { useNow } from '@/lib/use-now';
 import type { Appointment, Treatment } from '@/lib/patient-data';
 
 export default function PatientHome() {
@@ -17,7 +18,7 @@ function Home({ treatments, appointments }: { treatments: Treatment[]; appointme
   const { t, formatDateTime } = useI18n();
   const theme = useTheme();
   const progress = useMemo(() => planProgress(treatments), [treatments]);
-  const [now] = useState(() => Date.now());
+  const now = useNow();
   const next = useMemo(() => nextAppointment(appointments, now), [appointments, now]);
 
   return (
@@ -47,7 +48,7 @@ function Home({ treatments, appointments }: { treatments: Treatment[]; appointme
         {next ? (
           <>
             <Body>{formatDateTime(next.starts_at)}</Body>
-            {next.reason && <Body muted>{next.reason}</Body>}
+            {next.reason ? <Body muted>{next.reason}</Body> : null}
             <Body muted>{t.appointments.status[next.status]}</Body>
           </>
         ) : (

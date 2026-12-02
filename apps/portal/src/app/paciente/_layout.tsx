@@ -1,3 +1,4 @@
+import { isToothNumber } from '@portal/odontogram';
 import { Stack } from 'expo-router';
 
 import { useI18n } from '@/lib/i18n';
@@ -15,7 +16,7 @@ export default function Layout() {
             const tooth = Number((route.params as { tooth?: string } | undefined)?.tooth);
             return {
               headerShown: true,
-              title: Number.isInteger(tooth) ? t.tooth.title(tooth) : '',
+              title: isToothNumber(tooth) ? t.tooth.title(tooth) : '',
               headerBackTitle: t.tabs.chart,
             };
           }}

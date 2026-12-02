@@ -50,7 +50,8 @@ async function fetchPatientData(userId: string): Promise<PatientData> {
 export function PatientDataProvider({ children }: { children: ReactNode }) {
   const { session } = useAuth();
   const userId = session?.user.id ?? null;
-  const [data, setData] = useState<PatientData>({ state: 'loading' });
+  // Se guarda de quién son los datos: nunca se muestran los de una sesión anterior.
+  const [loaded, setLoaded] = useState<{ userId: string; data: PatientData } | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -59,15 +60,16 @@ export function PatientDataProvider({ children }: { children: ReactNode }) {
     fetchPatientData(userId)
       .catch((): PatientData => ({ state: 'error' }))
       .then((next) => {
-        if (!cancelled) setData(next);
+        if (!cancelled) setLoaded({ userId, data: next });
       });
     return () => {
       cancelled = true;
     };
   }, [userId, attempt]);
 
+  const data: PatientData = loaded && loaded.userId === userId ? loaded.data : { state: 'loading' };
   const reload = () => {
-    setData({ state: 'loading' });
+    setLoaded(null);
     setAttempt((n) => n + 1);
   };
 

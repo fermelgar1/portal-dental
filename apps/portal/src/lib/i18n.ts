@@ -1,6 +1,7 @@
 import type { Enums } from '@portal/api';
 import type { Locale } from '@portal/odontogram';
 import { useLocales } from 'expo-localization';
+import { useSyncExternalStore } from 'react';
 
 export type { Locale };
 
@@ -120,9 +121,15 @@ const en: Strings = {
 
 const STRINGS: Record<Locale, Strings> = { es, en };
 
+const noopSubscribe = () => () => {};
+
 /** Idioma del dispositivo: el primero que sea español o inglés; si no, español. */
 export function useLocale(): Locale {
   const locales = useLocales();
+  // El HTML estático se genera sin idioma del navegador: en el render del servidor y en la
+  // hidratación se usa español fijo, y luego se cambia al del dispositivo (evita desajustes).
+  const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  if (!hydrated) return 'es';
   for (const l of locales) {
     if (l.languageCode === 'es' || l.languageCode === 'en') return l.languageCode;
   }
