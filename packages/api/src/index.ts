@@ -16,3 +16,4 @@ export function createPortalClient(
 }
 
 export type PortalClient = ReturnType<typeof createPortalClient>;
+export { isUpcomingAppointment, nextAppointment, planProgress, type PlanProgress } from './clinical';

@@ -19,6 +19,7 @@ import {
   STATUS_LABELS,
   surfaceAt,
   TREATMENT_STATUSES,
+  type Locale,
   type Side,
   type ToothNumber,
   type TreatmentStatus,
@@ -73,6 +74,8 @@ export type OdontogramProps = {
   colors?: OdontogramColors;
   /** Por defecto sigue el esquema del sistema. */
   colorScheme?: 'light' | 'dark';
+  /** Idioma de la leyenda y las etiquetas accesibles. Por defecto, español. */
+  locale?: Locale;
 };
 
 type Palette = {
@@ -116,6 +119,7 @@ export function Odontogram({
   showLegend = true,
   colors,
   colorScheme,
+  locale = 'es',
 }: OdontogramProps) {
   const palette = usePalette(colors, colorScheme);
   const { states, hasPrimary } = useMemo(() => {
@@ -161,6 +165,7 @@ export function Odontogram({
                       selected={tooth === selectedTooth}
                       onPress={onToothPress ? handlePress : undefined}
                       palette={palette}
+                      locale={locale}
                     />
                   ))}
                 </View>
@@ -169,7 +174,7 @@ export function Odontogram({
           ))}
         </View>
       </ScrollView>
-      {showLegend && <Legend palette={palette} />}
+      {showLegend && <Legend palette={palette} locale={locale} />}
     </View>
   );
 }
@@ -181,9 +186,10 @@ type ToothProps = {
   selected: boolean;
   onPress?: (tooth: ToothNumber) => void;
   palette: Palette;
+  locale: Locale;
 };
 
-const Tooth = memo(function Tooth({ tooth, size, state, selected, onPress, palette }: ToothProps) {
+const Tooth = memo(function Tooth({ tooth, size, state, selected, onPress, palette, locale }: ToothProps) {
   const upper = isUpper(tooth);
   const fill = (side: Side) => {
     const status = state?.surfaces[surfaceAt(tooth, side)];
@@ -200,7 +206,7 @@ const Tooth = memo(function Tooth({ tooth, size, state, selected, onPress, palet
   return (
     <Pressable
       accessibilityRole={onPress ? 'button' : 'image'}
-      accessibilityLabel={toothAccessibilityLabel(tooth, state, selected)}
+      accessibilityLabel={toothAccessibilityLabel(tooth, state, selected, locale)}
       disabled={!onPress}
       onPress={() => onPress?.(tooth)}
       style={({ pressed }) => [
@@ -228,23 +234,29 @@ const Tooth = memo(function Tooth({ tooth, size, state, selected, onPress, palet
   );
 });
 
-export function OdontogramLegend({ colors, colorScheme }: Pick<OdontogramProps, 'colors' | 'colorScheme'>) {
-  return <Legend palette={usePalette(colors, colorScheme)} />;
+export function OdontogramLegend({
+  colors,
+  colorScheme,
+  locale = 'es',
+}: Pick<OdontogramProps, 'colors' | 'colorScheme' | 'locale'>) {
+  return <Legend palette={usePalette(colors, colorScheme)} locale={locale} />;
 }
 
+const WHOLE_LEGEND: Record<Locale, string> = { es: 'Contorno: diente completo', en: 'Outline: whole tooth' };
+
 // La paleta es estable por valor: la leyenda no se re-renderiza al cambiar la selección.
-const Legend = memo(function Legend({ palette }: { palette: Palette }) {
+const Legend = memo(function Legend({ palette, locale }: { palette: Palette; locale: Locale }) {
   return (
     <View style={styles.legend}>
       {TREATMENT_STATUSES.map((status) => (
         <View key={status} style={styles.legendItem}>
           <View style={[styles.swatch, { backgroundColor: palette.status[status], borderColor: palette.stroke }]} />
-          <Text style={[styles.legendText, { color: palette.text }]}>{STATUS_LABELS[status]}</Text>
+          <Text style={[styles.legendText, { color: palette.text }]}>{STATUS_LABELS[locale][status]}</Text>
         </View>
       ))}
       <View style={styles.legendItem}>
         <View style={[styles.swatch, styles.wholeSwatch, { borderColor: palette.muted }]} />
-        <Text style={[styles.legendText, { color: palette.text }]}>Contorno: diente completo</Text>
+        <Text style={[styles.legendText, { color: palette.text }]}>{WHOLE_LEGEND[locale]}</Text>
       </View>
     </View>
   );

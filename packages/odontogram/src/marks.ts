@@ -5,6 +5,7 @@ import {
   STATUS_LABELS,
   SURFACES,
   surfaceLabel,
+  type Locale,
   type Surface,
   type ToothNumber,
   type TreatmentStatus,
@@ -41,19 +42,31 @@ export function buildToothStates(marks: readonly ToothMark[]): Map<ToothNumber, 
   return states;
 }
 
+const A11Y: Record<Locale, { tooth: string; whole: string; none: string; selected: string }> = {
+  es: { tooth: 'Diente', whole: 'Diente completo', none: 'Sin tratamientos', selected: 'Seleccionado' },
+  en: { tooth: 'Tooth', whole: 'Whole tooth', none: 'No treatments', selected: 'Selected' },
+};
+
 /** Etiqueta accesible: "Diente 16. Oclusal: planeado. Mesial: realizado. Seleccionado." */
-export function toothAccessibilityLabel(tooth: ToothNumber, state: ToothState | undefined, selected = false): string {
-  const parts = [`Diente ${tooth}`];
-  if (state?.whole) parts.push(`Diente completo: ${STATUS_LABELS[state.whole].toLowerCase()}`);
+export function toothAccessibilityLabel(
+  tooth: ToothNumber,
+  state: ToothState | undefined,
+  selected = false,
+  locale: Locale = 'es',
+): string {
+  const words = A11Y[locale];
+  const labels = STATUS_LABELS[locale];
+  const parts = [`${words.tooth} ${tooth}`];
+  if (state?.whole) parts.push(`${words.whole}: ${labels[state.whole].toLowerCase()}`);
   for (const s of SURFACES) {
     const status = state?.surfaces[s];
     if (!status) continue;
-    const name = surfaceLabel(tooth, s);
-    parts.push(`${name[0].toUpperCase()}${name.slice(1)}: ${STATUS_LABELS[status].toLowerCase()}`);
+    const name = surfaceLabel(tooth, s, locale);
+    parts.push(`${name[0].toUpperCase()}${name.slice(1)}: ${labels[status].toLowerCase()}`);
   }
-  if (parts.length === 1) parts.push('Sin tratamientos');
+  if (parts.length === 1) parts.push(words.none);
   // La selección va en la etiqueta en todas las plataformas: react-native-web no emite
   // aria-selected en botones y en nativo accessibilityState no aplica a role="image".
-  if (selected) parts.push('Seleccionado');
+  if (selected) parts.push(words.selected);
   return `${parts.join('. ')}.`;
 }

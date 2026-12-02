@@ -7,11 +7,12 @@ import {
   Text,
   TextInput,
   useColorScheme,
+  View,
   type TextInputProps,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-const ACCENT = '#208AEF';
+export const ACCENT = '#208AEF';
 
 export function useTheme() {
   const dark = useColorScheme() === 'dark';
@@ -48,6 +49,20 @@ export function Body({ children, muted, danger }: { children: ReactNode; muted?:
   const t = useTheme();
   const color = danger ? t.danger : muted ? t.muted : t.text;
   return <Text style={[styles.body, { color }]}>{children}</Text>;
+}
+
+export function Subtitle({ children }: { children: ReactNode }) {
+  const t = useTheme();
+  return (
+    <Text accessibilityRole="header" style={[styles.subtitle, { color: t.text }]}>
+      {children}
+    </Text>
+  );
+}
+
+export function Card({ children }: { children: ReactNode }) {
+  const t = useTheme();
+  return <View style={[styles.card, { borderColor: t.border }]}>{children}</View>;
 }
 
 export function Field(props: TextInputProps & { label: string }) {
@@ -105,7 +120,9 @@ export function Button({
 const styles = StyleSheet.create({
   content: { flexGrow: 1, gap: 12, padding: 24, width: '100%', maxWidth: 560, alignSelf: 'center' },
   title: { fontSize: 26, fontWeight: '600', marginBottom: 4 },
+  subtitle: { fontSize: 19, fontWeight: '600', marginTop: 8 },
   body: { fontSize: 16, lineHeight: 22 },
+  card: { borderWidth: 1, borderRadius: 12, padding: 14, gap: 6 },
   label: { fontSize: 14, fontWeight: '500' },
   input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, fontSize: 17 },
   button: { minHeight: 48, borderRadius: 10, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
