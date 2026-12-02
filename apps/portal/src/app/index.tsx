@@ -5,7 +5,7 @@ import { Body, Button, Screen, Title } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 
 export default function Index() {
-  const { loading, session, role, profileError, signOut } = useAuth();
+  const { loading, session, role, profileError, reloadProfile, signOut } = useAuth();
 
   if (loading) {
     return (
@@ -26,6 +26,7 @@ export default function Index() {
           ? 'Revisa tu conexión e inténtalo de nuevo.'
           : 'Tu cuenta no tiene un perfil asignado. Contacta a la clínica.'}
       </Body>
+      {profileError && <Button title="Reintentar" onPress={reloadProfile} />}
       <Button title="Cerrar sesión" variant="secondary" onPress={signOut} />
     </Screen>
   );

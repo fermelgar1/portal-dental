@@ -10,12 +10,12 @@ import { supabase } from '@/lib/supabase';
 type PatientRow = Pick<Tables<'patients'>, 'id' | 'full_name' | 'email' | 'profile_id'>;
 
 async function fetchPatients() {
-  if (!supabase) return { data: [] as PatientRow[], error: true };
+  if (!supabase) return { data: null, error: true };
   const { data, error } = await supabase
     .from('patients')
     .select('id, full_name, email, profile_id')
     .order('full_name');
-  return { data: data ?? [], error: Boolean(error) };
+  return { data: error ? null : (data ?? []), error: Boolean(error) };
 }
 
 // Inicio del doctor: por ahora solo invita pacientes; el panel completo llega en #7.

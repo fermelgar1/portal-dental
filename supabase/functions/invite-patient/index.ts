@@ -20,7 +20,8 @@ const cors = {
 const json = (status: number, body: Record<string, unknown>) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const UUID =/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
@@ -66,18 +67,33 @@ Deno.serve(async (req) => {
   if (patient.profile_id) return json(409, { error: 'Este paciente ya tiene acceso al portal.' });
   const email = patient.email?.trim().toLowerCase();
   if (!email) return json(422, { error: 'El paciente no tiene correo registrado.' });
+  if (!EMAIL.test(email)) return json(422, { error: 'El correo del paciente no es válido.' });
 
   // 3. Cuenta (el trigger on_auth_user_created crea su profile con rol patient). Se marca el correo
   //    como confirmado porque lo registró el doctor; la propiedad se prueba al usar el código.
+  let userId: string;
+  let created = false;
   const { data: invited, error: createError } = await admin.auth.admin.createUser({
     email,
     email_confirm: true,
     user_metadata: { full_name: patient.full_name },
   });
-  if (createError || !invited.user) {
-    if (createError?.code === 'email_exists' || createError?.status === 422) {
-      return json(409, { error: 'Ya existe una cuenta con ese correo.' });
+  if (invited?.user && !createError) {
+    userId = invited.user.id;
+    created = true;
+  } else if (createError?.code === 'email_exists') {
+    // Reutiliza una cuenta de paciente sin expediente (invitación a medias, expediente borrado).
+    const { data: existingId, error: lookupError } = await admin.rpc('unlinked_patient_user_id', {
+      p_email: email,
+    });
+    if (lookupError) return json(500, { error: 'No se pudo revisar la cuenta existente.' });
+    if (!existingId) {
+      return json(409, { error: 'Ese correo ya pertenece a otra cuenta del portal.' });
     }
+    userId = existingId;
+  } else if (createError?.code === 'email_address_invalid' || createError?.code === 'validation_failed') {
+    return json(422, { error: 'El correo del paciente no es válido.' });
+  } else {
     console.error('invite-patient: createUser', createError?.code, createError?.status);
     return json(502, { error: 'No se pudo crear la cuenta.' });
   }
@@ -85,12 +101,16 @@ Deno.serve(async (req) => {
   // 4. Liga la cuenta al expediente (solo si sigue sin ligar, por si hubo dos clics).
   const { data: linked, error: linkError } = await admin
     .from('patients')
-    .update({ profile_id: invited.user.id })
+    .update({ profile_id: userId })
     .eq('id', patient.id)
     .is('profile_id', null)
     .select('id');
   if (linkError || !linked?.length) {
-    await admin.auth.admin.deleteUser(invited.user.id);
+    if (created) {
+      // Si este borrado falla, la cuenta queda sin ligar y el paso 3 la reutiliza en el siguiente intento.
+      const { error: deleteError } = await admin.auth.admin.deleteUser(userId);
+      if (deleteError) console.error('invite-patient: rollback deleteUser', deleteError.code, deleteError.status);
+    }
     return json(409, { error: 'No se pudo ligar la cuenta al paciente. Inténtalo de nuevo.' });
   }
 

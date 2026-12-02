@@ -14,8 +14,11 @@ export default function SignIn() {
 
   const cleanEmail = email.trim().toLowerCase();
 
+  const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail);
+
+  // También se llaman desde el teclado (Enter), que no respeta el `disabled` del botón.
   async function sendCode() {
-    if (!supabase) return;
+    if (!supabase || busy || !emailValid) return;
     setBusy(true);
     setError(null);
     const { error } = await supabase.auth.signInWithOtp({
@@ -38,13 +41,18 @@ export default function SignIn() {
   }
 
   async function verifyCode() {
-    if (!supabase) return;
+    if (!supabase || busy || code.length !== OTP_LENGTH) return;
     setBusy(true);
     setError(null);
     const { error } = await supabase.auth.verifyOtp({ email: cleanEmail, token: code, type: 'email' });
     setBusy(false);
     // Con éxito, el cambio de sesión hace que el layout redirija según el rol.
     if (error) setError('El código no es válido o ya expiró.');
+  }
+
+  function changeEmail() {
+    setError(null);
+    setStep('email');
   }
 
   if (!isSupabaseConfigured) {
@@ -77,7 +85,7 @@ export default function SignIn() {
             placeholder="tu@correo.com"
           />
           {error && <Body danger>{error}</Body>}
-          <Button title="Enviar código" onPress={sendCode} busy={busy} disabled={!cleanEmail.includes('@')} />
+          <Button title="Enviar código" onPress={sendCode} busy={busy} disabled={!emailValid} />
         </>
       ) : (
         <>
@@ -100,7 +108,7 @@ export default function SignIn() {
           />
           {error && <Body danger>{error}</Body>}
           <Button title="Entrar" onPress={verifyCode} busy={busy} disabled={code.length !== OTP_LENGTH} />
-          <Button title="Usar otro correo" variant="secondary" onPress={() => setStep('email')} />
+          <Button title="Usar otro correo" variant="secondary" onPress={changeEmail} />
         </>
       )}
     </Screen>
