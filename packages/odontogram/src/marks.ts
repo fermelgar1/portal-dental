@@ -22,7 +22,7 @@ export type ToothState = {
   surfaces: Partial<Record<Surface, TreatmentStatus>>;
 };
 
-// Si varios tratamientos tocan la misma cara se muestra el más pendiente.
+// Si varios tratamientos tocan la misma cara gana: en curso > planeado > realizado.
 const PRIORITY: Record<TreatmentStatus, number> = { in_progress: 3, planned: 2, done: 1 };
 
 function pick(current: TreatmentStatus | undefined, next: TreatmentStatus): TreatmentStatus {
