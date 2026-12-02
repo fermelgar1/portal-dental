@@ -1,3 +1,5 @@
+import type { Tables } from '@portal/api';
+
 import {
   isToothNumber,
   STATUS_LABELS,
@@ -8,13 +10,8 @@ import {
   type TreatmentStatus,
 } from './teeth';
 
-/** Misma forma que una fila de `treatments` (tooth, surfaces, status). */
-export type ToothMark = {
-  tooth: number | null;
-  /** Vacío = el tratamiento es del diente completo (corona, extracción…). */
-  surfaces: readonly Surface[];
-  status: TreatmentStatus;
-};
+/** Una fila de `treatments`. `surfaces` vacío = tratamiento de diente completo (corona, extracción…). */
+export type ToothMark = Pick<Tables<'treatments'>, 'tooth' | 'surfaces' | 'status'>;
 
 export type ToothState = {
   /** Estado del tratamiento de diente completo, si lo hay. */
@@ -44,8 +41,8 @@ export function buildToothStates(marks: readonly ToothMark[]): Map<ToothNumber, 
   return states;
 }
 
-/** Etiqueta accesible: "Diente 16. Oclusal: planeado. Mesial: realizado." */
-export function toothAccessibilityLabel(tooth: ToothNumber, state: ToothState | undefined): string {
+/** Etiqueta accesible: "Diente 16. Oclusal: planeado. Mesial: realizado. Seleccionado." */
+export function toothAccessibilityLabel(tooth: ToothNumber, state: ToothState | undefined, selected = false): string {
   const parts = [`Diente ${tooth}`];
   if (state?.whole) parts.push(`Diente completo: ${STATUS_LABELS[state.whole].toLowerCase()}`);
   for (const s of SURFACES) {
@@ -55,5 +52,8 @@ export function toothAccessibilityLabel(tooth: ToothNumber, state: ToothState | 
     parts.push(`${name[0].toUpperCase()}${name.slice(1)}: ${STATUS_LABELS[status].toLowerCase()}`);
   }
   if (parts.length === 1) parts.push('Sin tratamientos');
+  // La selección va en la etiqueta en todas las plataformas: react-native-web no emite
+  // aria-selected en botones y en nativo accessibilityState no aplica a role="image".
+  if (selected) parts.push('Seleccionado');
   return `${parts.join('. ')}.`;
 }

@@ -6,15 +6,14 @@ import {
   Text,
   useColorScheme,
   View,
-  type LayoutChangeEvent,
 } from 'react-native';
 import Svg, { Polygon, Rect } from 'react-native-svg';
 
 import { buildToothStates, toothAccessibilityLabel, type ToothMark, type ToothState } from './marks';
 import {
+  isPrimary,
   isUpper,
   PERMANENT_TEETH,
-  quadrant,
   PRIMARY_TEETH,
   STATUS_COLORS,
   STATUS_LABELS,
@@ -26,24 +25,45 @@ import {
 } from './teeth';
 
 // Geometría en un viewBox de 100×100: cuadro central (O) y cuatro trapecios alrededor.
-const SIDE_POINTS: Record<Exclude<Side, 'center'>, string> = {
+const SIDE_POINTS: Record<Side, string> = {
   top: '0,0 100,0 70,30 30,30',
   bottom: '0,100 100,100 70,70 30,70',
   left: '0,0 30,30 30,70 0,100',
   right: '100,0 70,30 70,70 100,100',
+  center: '30,30 70,30 70,70 30,70',
 };
-const SIDES = ['top', 'bottom', 'left', 'right'] as const;
+const SIDES = Object.keys(SIDE_POINTS) as Side[];
 
 const GAP = 2;
 const MIDLINE_GAP = 10;
+const PER_ROW = 16;
 const MIN_TOOTH = 26;
 const MAX_TOOTH = 44;
 const EMPTY_MARKS: readonly ToothMark[] = [];
 
+// Cada fila ya partida en [lado derecho del paciente, lado izquierdo] alrededor de la línea media.
+type Row = readonly [readonly ToothNumber[], readonly ToothNumber[]];
+const halves = (teeth: readonly ToothNumber[]): Row => [teeth.slice(0, teeth.length / 2), teeth.slice(teeth.length / 2)];
+const UPPER_ROW = halves(PERMANENT_TEETH.slice(0, 16));
+const LOWER_ROW = halves(PERMANENT_TEETH.slice(16));
+const ROWS: readonly Row[] = [UPPER_ROW, LOWER_ROW];
+const ROWS_WITH_PRIMARY: readonly Row[] = [
+  UPPER_ROW,
+  halves(PRIMARY_TEETH.slice(0, 10)),
+  halves(PRIMARY_TEETH.slice(10)),
+  LOWER_ROW,
+];
+
+/** Lado del diente que cabe en `width`, acotado a [MIN_TOOTH - 1, MAX_TOOTH]; < MIN_TOOTH = no cabe. */
+function fitTooth(width: number): number {
+  const fit = Math.floor((width - MIDLINE_GAP - GAP * (PER_ROW - 1)) / PER_ROW);
+  return Math.max(MIN_TOOTH - 1, Math.min(MAX_TOOTH, fit));
+}
+
 export type OdontogramColors = Partial<Record<TreatmentStatus, string>>;
 
 export type OdontogramProps = {
-  /** Tratamientos a pintar; acepta directamente filas de `treatments`. */
+  /** Tratamientos a pintar; acepta directamente filas de `treatments`. Memoízalo: se recalcula por identidad. */
   marks?: readonly ToothMark[];
   /** Muestra los 20 dientes temporales. Por defecto, solo si hay tratamientos en ellos. */
   showPrimary?: boolean;
@@ -98,9 +118,12 @@ export function Odontogram({
   colorScheme,
 }: OdontogramProps) {
   const palette = usePalette(colors, colorScheme);
-  const states = useMemo(() => buildToothStates(marks), [marks]);
+  const { states, hasPrimary } = useMemo(() => {
+    const built = buildToothStates(marks);
+    return { states: built, hasPrimary: [...built.keys()].some(isPrimary) };
+  }, [marks]);
   // Un tratamiento en un diente temporal nunca debe quedar oculto.
-  const primary = showPrimary ?? [...states.keys()].some((t) => quadrant(t) >= 5);
+  const rows = (showPrimary ?? hasPrimary) ? ROWS_WITH_PRIMARY : ROWS;
 
   // Callback estable para que `memo(Tooth)` sirva aunque el padre pase una función en línea.
   const onPressRef = useRef(onToothPress);
@@ -109,54 +132,44 @@ export function Odontogram({
 
   // Sin medir (render estático y primer render) el tamaño es determinista: mínimo y con desplazamiento.
   // Así el HTML estático y la hidratación coinciden; tras onLayout se ajusta al ancho real.
-  const [width, setWidth] = useState(0);
-  const perRow = 16;
-  const fit = Math.floor((width - MIDLINE_GAP - GAP * (perRow - 1)) / perRow);
-  const size = Math.max(MIN_TOOTH, Math.min(MAX_TOOTH, fit));
+  // Se guarda el tamaño ya acotado: un cambio de ancho que no lo altera no re-renderiza.
+  const [fit, setFit] = useState(fitTooth(0));
+  const size = Math.max(MIN_TOOTH, fit);
   // En pantallas angostas se desplaza horizontalmente antes que dejar dientes imposibles de tocar.
   const scrolls = fit < MIN_TOOTH;
 
-  const rows: (readonly ToothNumber[])[] = [
-    PERMANENT_TEETH.slice(0, 16),
-    ...(primary ? [PRIMARY_TEETH.slice(0, 10), PRIMARY_TEETH.slice(10)] : []),
-    PERMANENT_TEETH.slice(16),
-  ];
-
-  const chart = (
-    <View style={styles.chart}>
-      {rows.map((row, i) => (
-        <View key={i} style={[styles.row, i === rows.length / 2 && styles.archGap]}>
-          {[row.slice(0, row.length / 2), row.slice(row.length / 2)].map((half, h) => (
-            <View key={h} style={[styles.half, h === 0 && { marginRight: MIDLINE_GAP }]}>
-              {half.map((tooth) => (
-                <Tooth
-                  key={tooth}
-                  tooth={tooth}
-                  size={size}
-                  state={states.get(tooth)}
-                  selected={tooth === selectedTooth}
-                  onPress={onToothPress ? handlePress : undefined}
-                  palette={palette}
-                />
-              ))}
-            </View>
-          ))}
-        </View>
-      ))}
-    </View>
-  );
-
   return (
-    <View onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)} style={styles.root}>
+    <View onLayout={(e) => setFit(fitTooth(e.nativeEvent.layout.width))} style={styles.root}>
       {/* Siempre el mismo árbol (ScrollView); solo cambia si se puede desplazar. */}
       <ScrollView
         horizontal
         scrollEnabled={scrolls}
         showsHorizontalScrollIndicator={scrolls}
         contentContainerStyle={styles.scroll}>
-        {chart}
+        <View style={styles.chart}>
+          {rows.map((row, i) => (
+            // La segunda mitad de las filas es la arcada inferior.
+            <View key={i} style={[styles.row, i === rows.length / 2 && styles.archGap]}>
+              {row.map((half, h) => (
+                <View key={h} style={[styles.half, h === 0 && { marginRight: MIDLINE_GAP }]}>
+                  {half.map((tooth) => (
+                    <Tooth
+                      key={tooth}
+                      tooth={tooth}
+                      size={size}
+                      state={states.get(tooth)}
+                      selected={tooth === selectedTooth}
+                      onPress={onToothPress ? handlePress : undefined}
+                      palette={palette}
+                    />
+                  ))}
+                </View>
+              ))}
+            </View>
+          ))}
+        </View>
       </ScrollView>
-      {showLegend && <OdontogramLegend colors={colors} colorScheme={colorScheme} />}
+      {showLegend && <Legend palette={palette} />}
     </View>
   );
 }
@@ -187,9 +200,7 @@ const Tooth = memo(function Tooth({ tooth, size, state, selected, onPress, palet
   return (
     <Pressable
       accessibilityRole={onPress ? 'button' : 'image'}
-      // La selección va en la etiqueta en todas las plataformas: react-native-web no emite
-      // aria-selected en botones y en nativo accessibilityState no aplica a role="image".
-      accessibilityLabel={`${toothAccessibilityLabel(tooth, state)}${selected ? ' Seleccionado.' : ''}`}
+      accessibilityLabel={toothAccessibilityLabel(tooth, state, selected)}
       disabled={!onPress}
       onPress={() => onPress?.(tooth)}
       style={({ pressed }) => [
@@ -202,7 +213,6 @@ const Tooth = memo(function Tooth({ tooth, size, state, selected, onPress, palet
         {SIDES.map((side) => (
           <Polygon key={side} points={SIDE_POINTS[side]} fill={fill(side)} stroke={palette.stroke} strokeWidth={2} />
         ))}
-        <Rect x={30} y={30} width={40} height={40} fill={fill('center')} stroke={palette.stroke} strokeWidth={2} />
         <Rect
           x={0}
           y={0}
@@ -219,7 +229,11 @@ const Tooth = memo(function Tooth({ tooth, size, state, selected, onPress, palet
 });
 
 export function OdontogramLegend({ colors, colorScheme }: Pick<OdontogramProps, 'colors' | 'colorScheme'>) {
-  const palette = usePalette(colors, colorScheme);
+  return <Legend palette={usePalette(colors, colorScheme)} />;
+}
+
+// La paleta es estable por valor: la leyenda no se re-renderiza al cambiar la selección.
+const Legend = memo(function Legend({ palette }: { palette: Palette }) {
   return (
     <View style={styles.legend}>
       {TREATMENT_STATUSES.map((status) => (
@@ -234,7 +248,7 @@ export function OdontogramLegend({ colors, colorScheme }: Pick<OdontogramProps, 
       </View>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   root: { width: '100%', gap: 12 },

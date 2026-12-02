@@ -1,3 +1,5 @@
+import { Constants, type Enums } from '@portal/api';
+
 // Notación FDI (ISO 3950): cuadrante (1–4 permanentes, 5–8 temporales) + posición.
 // Orden de los arreglos = orden visual de izquierda a derecha (vista del clínico).
 
@@ -13,24 +15,20 @@ export const PRIMARY_TEETH = [
 
 export type ToothNumber = (typeof PERMANENT_TEETH)[number] | (typeof PRIMARY_TEETH)[number];
 
+// Caras y estados vienen de los enums de la BD (`gen:types`): un valor nuevo rompe el typecheck
+// de las tablas Record<…> de abajo en lugar de quedarse sin color ni etiqueta.
 /** Caras: Mesial, Distal, Oclusal/Incisal, Vestibular, Lingual/Palatina. */
-export const SURFACES = ['M', 'D', 'O', 'V', 'L'] as const;
-export type Surface = (typeof SURFACES)[number];
+export const SURFACES = Constants.public.Enums.tooth_surface;
+export type Surface = Enums<'tooth_surface'>;
 
-export const TREATMENT_STATUSES = ['planned', 'in_progress', 'done'] as const;
-export type TreatmentStatus = (typeof TREATMENT_STATUSES)[number];
+export const TREATMENT_STATUSES = Constants.public.Enums.treatment_status;
+export type TreatmentStatus = Enums<'treatment_status'>;
+
+const VALID_TEETH = new Set<number>([...PERMANENT_TEETH, ...PRIMARY_TEETH]);
 
 export function isToothNumber(n: number): n is ToothNumber {
-  return (PERMANENT_TEETH as readonly number[]).includes(n) || (PRIMARY_TEETH as readonly number[]).includes(n);
+  return VALID_TEETH.has(n);
 }
-
-export const SURFACE_LABELS: Record<Surface, string> = {
-  M: 'mesial',
-  D: 'distal',
-  O: 'oclusal',
-  V: 'vestibular',
-  L: 'lingual',
-};
 
 export const STATUS_LABELS: Record<TreatmentStatus, string> = {
   planned: 'Planeado',
@@ -49,13 +47,20 @@ export function quadrant(tooth: ToothNumber): number {
   return Math.floor(tooth / 10);
 }
 
+const UPPER_QUADRANTS = new Set([1, 2, 5, 6]);
+const PATIENT_RIGHT_QUADRANTS = new Set([1, 4, 5, 8]);
+
+export function isPrimary(tooth: ToothNumber): boolean {
+  return quadrant(tooth) >= 5;
+}
+
 export function isUpper(tooth: ToothNumber): boolean {
-  return [1, 2, 5, 6].includes(quadrant(tooth));
+  return UPPER_QUADRANTS.has(quadrant(tooth));
 }
 
 /** Cuadrantes del lado derecho del paciente: se dibujan a la izquierda del clínico. */
 export function isPatientRight(tooth: ToothNumber): boolean {
-  return [1, 4, 5, 8].includes(quadrant(tooth));
+  return PATIENT_RIGHT_QUADRANTS.has(quadrant(tooth));
 }
 
 export type Side = 'top' | 'bottom' | 'left' | 'right' | 'center';
@@ -83,5 +88,5 @@ export function surfaceLabel(tooth: ToothNumber, surface: Surface): string {
   // Anteriores (incisivos y caninos, posiciones 1–3): borde incisal.
   if (surface === 'O') return tooth % 10 <= 3 ? 'incisal' : 'oclusal';
   if (surface === 'L') return isUpper(tooth) ? 'palatina' : 'lingual';
-  return SURFACE_LABELS[surface];
+  return surface === 'M' ? 'mesial' : surface === 'D' ? 'distal' : 'vestibular';
 }
