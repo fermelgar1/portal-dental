@@ -3,6 +3,7 @@ import { createClient, type SupabaseClientOptions } from '@supabase/supabase-js'
 import type { Database } from './database.types';
 
 export type { Database };
+export type { Session, User } from '@supabase/supabase-js';
 export type { Enums, Json, Tables, TablesInsert, TablesUpdate } from './database.types';
 export { Constants } from './database.types';
 

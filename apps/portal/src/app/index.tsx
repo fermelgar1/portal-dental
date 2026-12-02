@@ -1,22 +1,32 @@
-import { PERMANENT_TEETH } from '@portal/odontogram';
-import { StyleSheet, Text, View } from 'react-native';
+import { Redirect } from 'expo-router';
+import { ActivityIndicator, View } from 'react-native';
 
-import { isSupabaseConfigured } from '@/lib/supabase';
+import { Body, Button, Screen, Title } from '@/components/ui';
+import { useAuth } from '@/lib/auth';
 
-// Pantalla provisional: se reemplaza en #3 (login) y #5 (portal del paciente).
-export default function Home() {
+export default function Index() {
+  const { loading, session, role, profileError, signOut } = useAuth();
+
+  if (loading) {
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator accessibilityLabel="Cargando" />
+      </View>
+    );
+  }
+  if (!session) return <Redirect href="/sign-in" />;
+  if (role === 'doctor') return <Redirect href="/doctor" />;
+  if (role === 'patient') return <Redirect href="/paciente" />;
+
   return (
-    <View style={styles.container}>
-      <Text accessibilityRole="header" style={styles.title}>
-        Portal de pacientes
-      </Text>
-      <Text>Dientes en odontograma: {PERMANENT_TEETH.length}</Text>
-      <Text>Supabase: {isSupabaseConfigured ? 'configurado' : 'falta .env'}</Text>
-    </View>
+    <Screen>
+      <Title>No pudimos cargar tu cuenta</Title>
+      <Body muted>
+        {profileError
+          ? 'Revisa tu conexión e inténtalo de nuevo.'
+          : 'Tu cuenta no tiene un perfil asignado. Contacta a la clínica.'}
+      </Body>
+      <Button title="Cerrar sesión" variant="secondary" onPress={signOut} />
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 24 },
-  title: { fontSize: 24, fontWeight: '600' },
-});
