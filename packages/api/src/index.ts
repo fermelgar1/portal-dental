@@ -3,6 +3,8 @@ import { createClient, type SupabaseClientOptions } from '@supabase/supabase-js'
 import type { Database } from './database.types';
 
 export type { Database };
+export type { Enums, Json, Tables, TablesInsert, TablesUpdate } from './database.types';
+export { Constants } from './database.types';
 
 export function createPortalClient(
   url: string,
