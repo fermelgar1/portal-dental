@@ -21,6 +21,10 @@ export default function Layout() {
             };
           }}
         />
+        <Stack.Screen
+          name="cotizacion/[id]"
+          options={{ headerShown: true, title: t.quotes.detail, headerBackTitle: t.tabs.quotes }}
+        />
       </Stack>
     </PatientDataProvider>
   );

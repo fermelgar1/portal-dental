@@ -34,7 +34,8 @@
         }
       ],
       "expo-secure-store",
-      ["expo-localization", { "supportedLocales": ["es", "en"] }]
+      ["expo-localization", { "supportedLocales": ["es", "en"] }],
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,

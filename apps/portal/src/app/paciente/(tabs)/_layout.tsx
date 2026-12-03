@@ -19,6 +19,7 @@ export default function Layout() {
       <Tabs.Screen name="odontograma" options={{ title: t.tabs.chart }} />
       <Tabs.Screen name="historial" options={{ title: t.tabs.history }} />
       <Tabs.Screen name="citas" options={{ title: t.tabs.appointments }} />
+      <Tabs.Screen name="cotizaciones" options={{ title: t.tabs.quotes }} />
     </Tabs>
   );
 }
