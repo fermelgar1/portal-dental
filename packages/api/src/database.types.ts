@@ -369,7 +369,7 @@ export type Database = {
     };
     Functions: {
       accept_quote: {
-        Args: { p_quote_id: string };
+        Args: { p_quote_id: string; p_seen_updated_at: string };
         Returns: Database["public"]["Enums"]["quote_status"];
       };
       is_valid_fdi: { Args: { n: number }; Returns: boolean };

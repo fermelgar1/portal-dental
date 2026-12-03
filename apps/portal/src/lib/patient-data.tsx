@@ -19,7 +19,7 @@ export type QuoteItem = Pick<
 // Las notas de la cotización no se piden: pueden ser internas, como las de tratamientos.
 export type Quote = Pick<
   Tables<'quotes'>,
-  'id' | 'status' | 'currency' | 'subtotal' | 'discount' | 'valid_until' | 'created_at'
+  'id' | 'status' | 'currency' | 'subtotal' | 'discount' | 'valid_until' | 'created_at' | 'updated_at'
 > & { total: number; quote_items: QuoteItem[] };
 
 type PatientData =
@@ -29,7 +29,13 @@ type PatientData =
   | { state: 'no-record' }
   | { state: 'ready'; treatments: Treatment[]; appointments: Appointment[]; quotes: Quote[] };
 
-type PatientDataContext = { data: PatientData; reload: () => void };
+type PatientDataContext = {
+  data: PatientData;
+  /** Vuelve a cargar mostrando el indicador de carga. */
+  reload: () => void;
+  /** Vuelve a cargar en segundo plano: se siguen mostrando los datos actuales mientras tanto. */
+  refresh: () => void;
+};
 
 const Context = createContext<PatientDataContext | null>(null);
 
@@ -55,7 +61,7 @@ async function fetchPatientData(userId: string): Promise<PatientData> {
     supabase
       .from('quotes')
       .select(
-        'id, status, currency, subtotal, discount, total, valid_until, created_at, ' +
+        'id, status, currency, subtotal, discount, total, valid_until, created_at, updated_at, ' +
           'quote_items(id, position, description, tooth, quantity, unit_price, amount)',
       )
       .eq('patient_id', patientId)
@@ -99,7 +105,9 @@ export function PatientDataProvider({ children }: { children: ReactNode }) {
     setAttempt((n) => n + 1);
   };
 
-  return <Context value={{ data, reload }}>{children}</Context>;
+  const refresh = () => setAttempt((n) => n + 1);
+
+  return <Context value={{ data, reload, refresh }}>{children}</Context>;
 }
 
 export function usePatientData(): PatientDataContext {

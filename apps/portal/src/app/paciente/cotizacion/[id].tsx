@@ -20,7 +20,7 @@ export default function QuoteScreen() {
 function QuoteDetail({ quote }: { quote: Quote | undefined }) {
   const i18n = useI18n();
   const { t, formatDate, formatMoney } = i18n;
-  const { reload } = usePatientData();
+  const { refresh } = usePatientData();
   const statusLabel = useQuoteStatusLabel();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState<'accept' | 'pdf' | null>(null);
@@ -37,18 +37,22 @@ function QuoteDetail({ quote }: { quote: Quote | undefined }) {
   const money = (n: number) => formatMoney(n, quote.currency);
 
   const accept = async () => {
-    if (!supabase) return;
     setBusy('accept');
     setError(null);
-    const { error: rpcError } = await supabase.rpc('accept_quote', { p_quote_id: quote.id });
+    const result = supabase
+      ? await supabase.rpc('accept_quote', { p_quote_id: quote.id, p_seen_updated_at: quote.updated_at })
+      : null;
     setBusy(null);
     setConfirming(false);
-    if (rpcError) {
+    if (!result || result.error) {
       setError(t.quotes.acceptError);
+      // Puede haber vencido o cambiado desde que se cargó: se trae la versión actual sin
+      // desmontar la pantalla (el aviso sigue visible).
+      if (result) refresh();
       return;
     }
     // Recarga desde la BD: el estado mostrado es el que quedó guardado.
-    reload();
+    refresh();
   };
 
   const exportPdf = async () => {

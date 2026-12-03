@@ -7,17 +7,22 @@ export async function exportQuotePdf(html: string): Promise<void> {
   iframe.setAttribute('aria-hidden', 'true');
   Object.assign(iframe.style, { position: 'fixed', width: '0', height: '0', border: '0', right: '0', bottom: '0' });
   document.body.appendChild(iframe);
-  try {
-    await new Promise<void>((resolve) => {
-      iframe.onload = () => resolve();
-      iframe.srcdoc = html;
-    });
-    const win = iframe.contentWindow;
-    if (!win) throw new Error('Sin ventana para imprimir');
-    win.focus();
-    win.print();
-  } finally {
-    // print() bloquea hasta cerrar el diálogo en la mayoría de navegadores; se retira después.
-    setTimeout(() => iframe.remove(), 1000);
+  await new Promise<void>((resolve) => {
+    iframe.onload = () => resolve();
+    iframe.srcdoc = html;
+  });
+  const win = iframe.contentWindow;
+  if (!win) {
+    iframe.remove();
+    throw new Error('Sin ventana para imprimir');
   }
+  // Safari regresa de print() sin esperar al diálogo: el iframe se retira al terminar la
+  // impresión (afterprint), con un respaldo largo por si el evento no llega.
+  const fallback = setTimeout(() => iframe.remove(), 10 * 60 * 1000);
+  win.addEventListener('afterprint', () => {
+    clearTimeout(fallback);
+    iframe.remove();
+  });
+  win.focus();
+  win.print();
 }
