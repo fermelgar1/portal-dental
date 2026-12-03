@@ -10,15 +10,32 @@ export type Treatment = Pick<
   'id' | 'tooth' | 'surfaces' | 'procedure' | 'status' | 'planned_date' | 'completed_at'
 >;
 export type Appointment = Pick<Tables<'appointments'>, 'id' | 'starts_at' | 'ends_at' | 'status' | 'reason'>;
+// `amount` y `total` son columnas generadas de operandos NOT NULL: nunca son null,
+// aunque los tipos generados las marquen así.
+export type QuoteItem = Pick<
+  Tables<'quote_items'>,
+  'id' | 'position' | 'description' | 'tooth' | 'quantity' | 'unit_price'
+> & { amount: number };
+// Las notas de la cotización no se piden: pueden ser internas, como las de tratamientos.
+export type Quote = Pick<
+  Tables<'quotes'>,
+  'id' | 'status' | 'currency' | 'subtotal' | 'discount' | 'valid_until' | 'created_at' | 'updated_at'
+> & { total: number; quote_items: QuoteItem[] };
 
 type PatientData =
   | { state: 'loading' }
   | { state: 'error' }
   /** La cuenta no está ligada a ningún expediente. */
   | { state: 'no-record' }
-  | { state: 'ready'; treatments: Treatment[]; appointments: Appointment[] };
+  | { state: 'ready'; treatments: Treatment[]; appointments: Appointment[]; quotes: Quote[] };
 
-type PatientDataContext = { data: PatientData; reload: () => void };
+type PatientDataContext = {
+  data: PatientData;
+  /** Vuelve a cargar mostrando el indicador de carga. */
+  reload: () => void;
+  /** Vuelve a cargar en segundo plano: se siguen mostrando los datos actuales mientras tanto. */
+  refresh: () => void;
+};
 
 const Context = createContext<PatientDataContext | null>(null);
 
@@ -30,7 +47,7 @@ async function fetchPatientData(userId: string): Promise<PatientData> {
   if (!patient.data) return { state: 'no-record' };
 
   const patientId = patient.data.id;
-  const [treatments, appointments] = await Promise.all([
+  const [treatments, appointments, quotes] = await Promise.all([
     supabase
       .from('treatments')
       .select('id, tooth, surfaces, procedure, status, planned_date, completed_at')
@@ -41,9 +58,24 @@ async function fetchPatientData(userId: string): Promise<PatientData> {
       .select('id, starts_at, ends_at, status, reason')
       .eq('patient_id', patientId)
       .order('starts_at'),
+    supabase
+      .from('quotes')
+      .select(
+        'id, status, currency, subtotal, discount, total, valid_until, created_at, updated_at, ' +
+          'quote_items(id, position, description, tooth, quantity, unit_price, amount)',
+      )
+      .eq('patient_id', patientId)
+      .order('created_at', { ascending: false })
+      .order('position', { referencedTable: 'quote_items' })
+      .returns<Quote[]>(),
   ]);
-  if (treatments.error || appointments.error) return { state: 'error' };
-  return { state: 'ready', treatments: treatments.data ?? [], appointments: appointments.data ?? [] };
+  if (treatments.error || appointments.error || quotes.error) return { state: 'error' };
+  return {
+    state: 'ready',
+    treatments: treatments.data ?? [],
+    appointments: appointments.data ?? [],
+    quotes: quotes.data ?? [],
+  };
 }
 
 /** Carga una vez los datos del paciente para todas las pantallas del portal. */
@@ -73,7 +105,9 @@ export function PatientDataProvider({ children }: { children: ReactNode }) {
     setAttempt((n) => n + 1);
   };
 
-  return <Context value={{ data, reload }}>{children}</Context>;
+  const refresh = () => setAttempt((n) => n + 1);
+
+  return <Context value={{ data, reload, refresh }}>{children}</Context>;
 }
 
 export function usePatientData(): PatientDataContext {

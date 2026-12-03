@@ -6,7 +6,7 @@ import { useSyncExternalStore } from 'react';
 export type { Locale };
 
 const es = {
-  tabs: { home: 'Inicio', chart: 'Odontograma', history: 'Historial', appointments: 'Citas' },
+  tabs: { home: 'Inicio', chart: 'Odontograma', history: 'Historial', appointments: 'Citas', quotes: 'Cotizaciones' },
   common: {
     loading: 'Cargando',
     loadError: 'No pudimos cargar tu información.',
@@ -59,12 +59,42 @@ const es = {
       no_show: 'No asistió',
     } satisfies Record<Enums<'appointment_status'>, string>,
   },
+  quotes: {
+    title: 'Cotizaciones',
+    detail: 'Cotización',
+    empty: 'Aún no tienes cotizaciones.',
+    notFound: 'No encontramos esta cotización.',
+    createdOn: (d: string) => `Emitida: ${d}`,
+    validUntil: (d: string) => `Vigente hasta: ${d}`,
+    items: 'Partidas',
+    noItems: 'Sin partidas.',
+    tooth: (n: number) => `Diente ${n}`,
+    qty: (q: number, price: string) => `${q} × ${price}`,
+    subtotal: 'Subtotal',
+    discount: 'Descuento',
+    total: 'Total',
+    description: 'Concepto',
+    amount: 'Importe',
+    accept: 'Aceptar cotización',
+    confirmAccept: 'Confirmar: acepto esta cotización',
+    cancel: 'Cancelar',
+    acceptError: 'No se pudo aceptar la cotización. Puede que haya cambiado o ya no esté vigente; revísala de nuevo.',
+    exportPdf: 'Exportar / compartir PDF',
+    pdfError: 'No se pudo generar el PDF.',
+    expired: 'Vencida',
+    status: {
+      pending: 'Pendiente',
+      accepted: 'Aceptada',
+      paid: 'Pagada',
+      rejected: 'Rechazada',
+    } satisfies Record<Enums<'quote_status'>, string>,
+  },
 };
 
 type Strings = typeof es;
 
 const en: Strings = {
-  tabs: { home: 'Home', chart: 'Dental chart', history: 'History', appointments: 'Appointments' },
+  tabs: { home: 'Home', chart: 'Dental chart', history: 'History', appointments: 'Appointments', quotes: 'Quotes' },
   common: {
     loading: 'Loading',
     loadError: "We couldn't load your information.",
@@ -117,6 +147,36 @@ const en: Strings = {
       no_show: 'Missed',
     },
   },
+  quotes: {
+    title: 'Quotes',
+    detail: 'Quote',
+    empty: "You don't have any quotes yet.",
+    notFound: "We couldn't find this quote.",
+    createdOn: (d) => `Issued: ${d}`,
+    validUntil: (d) => `Valid until: ${d}`,
+    items: 'Items',
+    noItems: 'No items.',
+    tooth: (n) => `Tooth ${n}`,
+    qty: (q, price) => `${q} × ${price}`,
+    subtotal: 'Subtotal',
+    discount: 'Discount',
+    total: 'Total',
+    description: 'Description',
+    amount: 'Amount',
+    accept: 'Accept quote',
+    confirmAccept: 'Confirm: I accept this quote',
+    cancel: 'Cancel',
+    acceptError: "The quote couldn't be accepted. It may have changed or expired; please review it again.",
+    exportPdf: 'Export / share PDF',
+    pdfError: "The PDF couldn't be created.",
+    expired: 'Expired',
+    status: {
+      pending: 'Pending',
+      accepted: 'Accepted',
+      paid: 'Paid',
+      rejected: 'Rejected',
+    },
+  },
 };
 
 const STRINGS: Record<Locale, Strings> = { es, en };
@@ -153,5 +213,8 @@ function formatters(locale: Locale) {
       const date = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(value);
       return date.toLocaleDateString(tag, { dateStyle: 'medium' });
     },
+    /** Importe en la moneda de la cotización (código ISO 4217). */
+    formatMoney: (amount: number, currency: string) =>
+      new Intl.NumberFormat(tag, { style: 'currency', currency }).format(amount),
   };
 }

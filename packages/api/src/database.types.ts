@@ -368,6 +368,10 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      accept_quote: {
+        Args: { p_quote_id: string; p_seen_updated_at: string };
+        Returns: Database["public"]["Enums"]["quote_status"];
+      };
       is_valid_fdi: { Args: { n: number }; Returns: boolean };
       unlinked_patient_user_id: { Args: { p_email: string }; Returns: string };
     };
