@@ -18,6 +18,6 @@
     "gen:types": "npm run gen:types -w @portal/api"
   },
   "devDependencies": {
-    "supabase": "^3.4.0"
+    "supabase": "^3.5.0"
   }
 }
